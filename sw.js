@@ -1,4 +1,4 @@
-const CACHE_NAME = "meal-plan-weight-checkin-v1";
+const CACHE_NAME = "meal-plan-weight-checkin-v2";
 const APP_SHELL = [
   "./",
   "./index.html",

@@ -308,13 +308,13 @@ function renderCheckin() {
     })
     .join("") + `<p class="day-tip">${escapeHtml(day.tip)}</p>`;
 
-  elements.weightInput.value = record.weightKg ?? "";
+  elements.weightInput.value = record.weightKg ? (Number(record.weightKg) * 2).toFixed(1) : "";
   if (record.weightKg) {
-    elements.weightPrompt.textContent = `${Number(record.weightKg).toFixed(1)} kg · ${(Number(record.weightKg) * 2).toFixed(1)} 斤`;
+    elements.weightPrompt.textContent = `${(Number(record.weightKg) * 2).toFixed(1)} 斤`;
     const previous = previousWeight(selectedDate);
     if (previous) {
-      const delta = Number(record.weightKg) - previous.weight;
-      elements.weightDelta.textContent = `较上次 ${delta === 0 ? "持平" : `${delta > 0 ? "+" : ""}${delta.toFixed(1)} kg`}`;
+      const deltaJin = (Number(record.weightKg) - previous.weight) * 2;
+      elements.weightDelta.textContent = `较上次 ${deltaJin === 0 ? "持平" : `${deltaJin > 0 ? "+" : ""}${deltaJin.toFixed(1)} 斤`}`;
     } else {
       elements.weightDelta.textContent = "这是第一条体重记录";
     }
@@ -348,10 +348,10 @@ function renderTrend() {
   const latest = weightEntries.at(-1);
   const first = weightEntries[0];
 
-  elements.latestWeight.textContent = latest ? Number(latest[1].weightKg).toFixed(1) : "--";
+  elements.latestWeight.textContent = latest ? (Number(latest[1].weightKg) * 2).toFixed(1) : "--";
   if (latest && first && latest !== first) {
-    const delta = Number(latest[1].weightKg) - Number(first[1].weightKg);
-    elements.totalChange.textContent = `${delta > 0 ? "+" : ""}${delta.toFixed(1)}`;
+    const deltaJin = (Number(latest[1].weightKg) - Number(first[1].weightKg)) * 2;
+    elements.totalChange.textContent = `${deltaJin > 0 ? "+" : ""}${deltaJin.toFixed(1)}`;
   } else {
     elements.totalChange.textContent = weightEntries.length ? "0.0" : "--";
   }
@@ -377,7 +377,7 @@ function renderChart(entries) {
     return;
   }
 
-  const values = entries.map(([, record]) => Number(record.weightKg));
+  const values = entries.map(([, record]) => Number(record.weightKg) * 2);
   const min = Math.min(...values);
   const max = Math.max(...values);
   const range = Math.max(max - min, 1.2);
@@ -387,15 +387,16 @@ function renderChart(entries) {
   const yPad = 20;
   const points = entries.map(([date, record], index) => {
     const x = entries.length === 1 ? width / 2 : xPad + (index * (width - xPad * 2)) / (entries.length - 1);
-    const y = yPad + ((max + range * 0.25 - Number(record.weightKg)) / (range * 1.5)) * (height - yPad * 2);
-    return { x, y, date, weight: Number(record.weightKg) };
+    const weightJin = Number(record.weightKg) * 2;
+    const y = yPad + ((max + range * 0.25 - weightJin) / (range * 1.5)) * (height - yPad * 2);
+    return { x, y, date, weight: weightJin };
   });
   const line = points.map((point) => `${point.x},${point.y}`).join(" ");
   const area = `${points[0].x},${height - 10} ${line} ${points.at(-1).x},${height - 10}`;
   const labelPoints = points.length <= 5 ? points : [points[0], points[Math.floor(points.length / 2)], points.at(-1)];
-  elements.chartRange.textContent = `${min.toFixed(1)}–${max.toFixed(1)} kg`;
+  elements.chartRange.textContent = `${min.toFixed(1)}–${max.toFixed(1)} 斤`;
   elements.weightChart.innerHTML = `
-    <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="最近体重由 ${values[0].toFixed(1)} 千克到 ${values.at(-1).toFixed(1)} 千克">
+    <svg viewBox="0 0 ${width} ${height}" role="img" aria-label="最近体重由 ${values[0].toFixed(1)} 斤到 ${values.at(-1).toFixed(1)} 斤">
       <defs>
         <linearGradient id="areaGradient" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stop-color="#9fb8a4" stop-opacity="0.4" />
@@ -432,7 +433,7 @@ function renderHistory() {
         <div class="history-date"><strong>${dateObj.getDate()}</strong><span>${dateObj.getMonth() + 1}月</span></div>
         <div>
           <h3>${escapeHtml(plan.shortName)} · Day ${(Number(record.dayIndex) || 0) + 1}</h3>
-          <p>${mealsDone}/3 餐${record.weightKg ? ` · ${Number(record.weightKg).toFixed(1)} kg` : " · 未记体重"}${isComplete(record) ? " · 完整打卡" : ""}</p>
+          <p>${mealsDone}/3 餐${record.weightKg ? ` · ${(Number(record.weightKg) * 2).toFixed(1)} 斤` : " · 未记体重"}${isComplete(record) ? " · 完整打卡" : ""}</p>
         </div>
         <button type="button" data-open-date="${date}">查看</button>
       </article>`;
@@ -543,13 +544,13 @@ function bindEvents() {
   });
 
   elements.saveWeightButton.addEventListener("click", () => {
-    const weight = Number(elements.weightInput.value);
-    if (!Number.isFinite(weight) || weight < 20 || weight > 300) {
-      toast("请输入 20–300 kg 之间的体重");
+    const weightJin = Number(elements.weightInput.value);
+    if (!Number.isFinite(weightJin) || weightJin < 40 || weightJin > 600) {
+      toast("请输入 40–600 斤之间的体重");
       elements.weightInput.focus();
       return;
     }
-    updateRecord((record) => { record.weightKg = Math.round(weight * 10) / 10; });
+    updateRecord((record) => { record.weightKg = Math.round(weightJin * 10) / 20; });
     renderCheckin();
     renderTrend();
     toast("体重已保存在本机");

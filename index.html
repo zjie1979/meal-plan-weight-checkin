@@ -68,8 +68,8 @@
               <p class="muted" id="weightDelta">连续记录后会显示变化</p>
             </div>
             <div class="weight-entry">
-              <input id="weightInput" type="number" min="20" max="300" step="0.1" inputmode="decimal" placeholder="--.-" aria-label="体重" />
-              <span>kg</span>
+              <input id="weightInput" type="number" min="40" max="600" step="0.1" inputmode="decimal" placeholder="---.-" aria-label="体重（斤）" />
+              <span>斤</span>
               <button id="saveWeightButton" type="button">保存</button>
             </div>
           </article>
@@ -109,12 +109,12 @@
             <article class="stat-card">
               <span>最新体重</span>
               <strong id="latestWeight">--</strong>
-              <small>kg</small>
+              <small>斤</small>
             </article>
             <article class="stat-card warm">
               <span>累计变化</span>
               <strong id="totalChange">--</strong>
-              <small>kg</small>
+              <small>斤</small>
             </article>
             <article class="stat-card green">
               <span>连续完整打卡</span>
