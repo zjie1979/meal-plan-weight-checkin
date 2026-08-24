@@ -1,10 +1,10 @@
-const CACHE_NAME = "meal-plan-weight-checkin-v2";
+const CACHE_NAME = "meal-plan-weight-checkin-v2-nozoom-20260824";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
-  "./manifest.webmanifest",
+  "./manifest.webmanifest?v=nozoom-20260824",
   "./icon-180.png",
   "./icon-192.png",
   "./icon-512.png"
