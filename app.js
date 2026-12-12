@@ -169,8 +169,10 @@ const defaultState = () => ({
   records: {},
 });
 
+let storageUnreadable = false;
 let state = loadState();
-let selectedDate = todayString();
+let selectedDate = todayString(), calendarDay=selectedDate;
+const drafts=new Map();
 let toastTimer;
 
 const elements = {
@@ -213,18 +215,40 @@ const elements = {
 function loadState() {
   try {
     const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if (!parsed || !parsed.settings || !parsed.records) return defaultState();
+    if (!parsed) return defaultState();
+    if (!parsed.settings || !parsed.records) throw new Error("Invalid record");
     if (!plans[parsed.settings.activePlan]) parsed.settings.activePlan = "five";
     if (!parsed.settings.startDate) parsed.settings.startDate = todayString();
     return parsed;
   } catch {
+    storageUnreadable = true;
+    showStorageWarning("无法读取原记录，已暂停保存。请保留网站数据，重新打开后重试。");
     return defaultState();
   }
 }
 
-function saveState() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-}
+function showStorageWarning(message) {
+  let alertBox = document.querySelector("#saveWarning");
+  if (!alertBox) {
+    alertBox = document.createElement("div");
+    alertBox.id = "saveWarning";
+    alertBox.setAttribute("role", "alert");
+    document.body.appendChild(alertBox);
+  }
+  alertBox.textContent = message;
+ }
+
+ function saveState() {
+  if (storageUnreadable) return false;
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    document.querySelector("#saveWarning")?.remove();
+    return true;
+  } catch {
+    showStorageWarning("本次改动未保存。请检查设备可用空间或浏览器设置。");
+    return false;
+  }
+ }
 
 function derivedDayIndex(date, planId = state.settings.activePlan) {
   const count = plans[planId].days.length;
@@ -275,7 +299,9 @@ function renderCheckin() {
   const progressItems = completedMeals + (record.weightKg ? 1 : 0);
   const percent = Math.round((progressItems / 4) * 100);
 
-  elements.recordDate.value = selectedDate;
+  document.querySelector("#backNow").hidden=selectedDate===todayString();
+   elements.recordDate.max=todayString();
+   elements.recordDate.value = selectedDate;
   elements.friendlyDate.textContent = friendlyDate(selectedDate);
   elements.nextDate.disabled = selectedDate >= todayString();
   elements.nextDate.style.opacity = selectedDate >= todayString() ? "0.28" : "1";
@@ -308,7 +334,9 @@ function renderCheckin() {
     })
     .join("") + `<p class="day-tip">${escapeHtml(day.tip)}</p>`;
 
-  elements.weightInput.value = record.weightKg ? (Number(record.weightKg) * 2).toFixed(1) : "";
+  elements.weightInput.value = drafts.get(selectedDate)??(record.weightKg ? (Number(record.weightKg) * 2).toFixed(1) : "");
+   elements.saveWeightButton.textContent=drafts.has(selectedDate)?"待保存":"保存";
+   document.querySelector("#notePreview").textContent=record.note||"添加";
   if (record.weightKg) {
     elements.weightPrompt.textContent = `${(Number(record.weightKg) * 2).toFixed(1)} 斤`;
     const previous = previousWeight(selectedDate);
@@ -345,7 +373,10 @@ function renderTrend() {
   const weightEntries = Object.entries(state.records)
     .filter(([, record]) => Number(record.weightKg) > 0)
     .sort(([a], [b]) => a.localeCompare(b));
-  const latest = weightEntries.at(-1);
+  const week=weightEntries.filter(([date])=>date>=addDays(todayString(),-6)&&date<=todayString());
+   const avg=week.length?(week.reduce((n,[,r])=>n+Number(r.weightKg)*2,0)/week.length).toFixed(2)+" 斤":"—";
+   document.querySelector("#weekAvg").textContent="近 7 天平均体重　"+avg+"　·　记录 "+week.length+" 天";
+   const latest = weightEntries.at(-1);
   const first = weightEntries[0];
 
   elements.latestWeight.textContent = latest ? (Number(latest[1].weightKg) * 2).toFixed(1) : "--";
@@ -543,13 +574,19 @@ function bindEvents() {
     if (card) card.click();
   });
 
-  elements.saveWeightButton.addEventListener("click", () => {
+  elements.weightInput.oninput=()=>{
+     drafts.set(selectedDate,elements.weightInput.value);
+     elements.saveWeightButton.textContent="待保存";
+   };
+   document.querySelector("#backNow").onclick=()=>{selectedDate=todayString();renderCheckin()};
+   elements.saveWeightButton.addEventListener("click", () => {
     const weightJin = Number(elements.weightInput.value);
     if (!Number.isFinite(weightJin) || weightJin < 40 || weightJin > 600) {
       toast("请输入 40–600 斤之间的体重");
       elements.weightInput.focus();
       return;
     }
+    drafts.delete(selectedDate);
     updateRecord((record) => { record.weightKg = Math.round(weightJin * 10) / 20; });
     renderCheckin();
     renderTrend();
@@ -560,13 +597,13 @@ function bindEvents() {
   });
 
   elements.saveNoteButton.addEventListener("click", () => {
-    updateRecord((record) => { record.note = elements.dailyNote.value.trim(); });
+    updateRecord((record) => { record.note = elements.dailyNote.value.trim(); document.querySelector("#notePreview").textContent=record.note||"添加"; });
     elements.noteStatus.textContent = "刚刚已保存";
     toast("备注已保存");
     setTimeout(() => { elements.noteStatus.textContent = "自动保存在本机"; }, 1800);
   });
   elements.dailyNote.addEventListener("blur", () => {
-    updateRecord((record) => { record.note = elements.dailyNote.value.trim(); });
+    updateRecord((record) => { record.note = elements.dailyNote.value.trim(); document.querySelector("#notePreview").textContent=record.note||"添加"; });
   });
 
   elements.historyList.addEventListener("click", (event) => {
@@ -623,10 +660,13 @@ function bindEvents() {
       const parsed = JSON.parse(await file.text());
       const imported = parsed.data || parsed;
       if (!imported.settings || !imported.records) throw new Error("invalid");
+      if (!confirm("恢复备份将替换本机当前的计划和记录，确定继续吗？")) return;
+      const previous = state;
       state = imported;
       if (!plans[state.settings.activePlan]) state.settings.activePlan = "five";
-      saveState();
+      if (!saveState()) { state = previous; return; }
       selectedDate = todayString();
+      drafts.clear();
       renderAll();
       toast("备份已恢复");
     } catch {
@@ -655,3 +695,15 @@ bindEvents();
 setGreeting();
 renderAll();
 registerServiceWorker();
+
+ function refreshCalendar(){
+   const now=todayString();
+   if(now===calendarDay)return;
+   if(document.activeElement===elements.dailyNote)elements.dailyNote.blur();
+   if(selectedDate===calendarDay)selectedDate=now;
+   calendarDay=now;
+   setGreeting();renderAll();
+ }
+ window.addEventListener('pageshow',refreshCalendar);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshCalendar()});
+ setInterval(refreshCalendar,30000);

@@ -1032,3 +1032,46 @@ dialog p {
     transition-duration: 0.01ms !important;
   }
 }
+
+ .topbar{padding:12px 0 8px}
+ .topbar h1{font-size:22px}
+ #greeting,.hero-copy .plan-chip,#checkinView .section-heading .card-kicker,.note-card label{display:none}
+ .date-strip{margin:0 0 10px;gap:10px}
+ #backNow{color:#356353;font-size:13px;background:#ffffffaa;border-radius:14px;padding:9px;border:0}
+ .hero-card{min-height:0;display:grid;grid-template-columns:1fr 71px;gap:4px;padding:15px;border-radius:21px;box-shadow:none}
+ .hero-copy{min-width:0}
+ .hero-card h2{font-size:19px;margin:0}
+ .hero-card p{font-size:12px;margin-top:5px;line-height:1.5}
+ .progress-ring{width:70px;height:70px}
+ .progress-ring strong{font-size:17px}
+ .progress-ring span{font-size:10px}
+ .hero-actions{margin-top:10px;flex-wrap:nowrap;gap:6px}
+ .select-wrap{padding:3px 5px;min-width:0;min-height:39px;flex:1.65}
+ .select-wrap.compact{flex:1}
+ .select-wrap span{display:none}
+ .select-wrap select,.select-wrap.compact select{width:100%;min-width:0;font-size:16px;letter-spacing:-.5px}
+ .weight-card{margin-top:10px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:12px;gap:8px;border-radius:18px}
+ .weight-card h3{font-size:14px;margin:3px 0}
+ .weight-card p{margin:0}
+ .weight-entry{min-width:0;width:auto;grid-template-columns:65px auto 58px;padding:5px;gap:4px;align-items:center}
+ .weight-entry input{width:100%;min-width:0;font-size:18px;padding:0}
+ .weight-entry button{grid-column:auto;font-size:13px;min-height:39px;margin:0;padding:5px}
+ #checkinView .section-heading{margin:14px 2px 9px}
+ #checkinView .section-heading h2{font-size:17px;margin:0}
+ .meal-list{gap:7px}
+ .meal-card{grid-template-columns:34px 1fr 26px;align-items:center;gap:9px;padding:10px 12px;border-radius:16px;box-shadow:none}
+ .meal-icon{width:34px;height:34px;font-size:18px;border-radius:12px}
+ .meal-check{width:25px;height:25px}
+ .meal-copy h3{font-size:14px}
+ .meal-copy p{font-size:13px;line-height:1.45;margin:3px 0 0}
+ .day-tip{margin:3px;font-size:12px}
+ .note-card{padding:13px;margin-top:10px}
+ .note-card summary{font-size:14px;font-weight:600}
+ #notePreview{display:inline-block;vertical-align:middle;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;width:60%;font-size:13px;color:#637568;margin-left:10px}
+ .note-card textarea{font-size:16px;margin-top:12px}
+ .weekAvg{background:#e1eddf;color:#315444;border-radius:16px;padding:14px;margin:10px 0;font-size:14px;font-weight:600;text-align:center}
+ @media(max-width:365px){.hero-card{grid-template-columns:1fr 55px;padding:10px}.progress-ring{width:55px;height:55px}.progress-ring span{display:none}.select-wrap select{font-size:16px}.weight-entry{grid-template-columns:55px auto 49px}.weight-entry button{font-size:12px}.weight-card{padding:9px}.weight-card h3{font-size:13px}}
+
+@media(max-height:735px){.hero-card{padding:10px 12px}.weight-card{padding:9px 11px}.meal-card{padding:7px 10px}#checkinView .section-heading{margin:9px 2px 6px}.date-strip{margin-bottom:6px}}
+
+#saveWarning{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;background:#ffe9cd;padding:12px 15px;color:#713203;text-align:center;font-size:14px;z-index:99999}
